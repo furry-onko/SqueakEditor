@@ -47,7 +47,7 @@ public class Main {
 		topBar.setBackground(CLR_DARKGRAY);
 		topBar.setBorder(null);
 
-		topBar.add(drawTopBarOption("File", new String[] {"New", "Open", "Save", "Save As", "Close All Tabs"}));
+		topBar.add(drawTopBarOption("File", new String[] {"New", "Open", "Save", "Save As", "Close All Tabs", "Exit"}));
 		topBar.add(Box.createHorizontalStrut(10));
 
 		topBar.add(drawTopBarOption("Edit", new String[] {"Cut", "Copy", "Paste", "Undo", "Redo"}));
@@ -143,6 +143,19 @@ public class Main {
 
 					tabPanel.revalidate();
 					tabPanel.repaint();
+				}
+
+				else if (element.equals("Exit")) {
+					int exit_confirm = JOptionPane.showConfirmDialog (
+						null,
+						"Are you sure you want to quit?",
+						"Exitting",
+						JOptionPane.YES_NO_OPTION,
+						JOptionPane.QUESTION_MESSAGE
+					);
+
+					if (exit_confirm == JOptionPane.YES_OPTION)
+						System.exit(0);
 				}
 				
 				else if (element.equals("About")) {
@@ -249,15 +262,14 @@ public class Main {
 
 		tab.setBackground(CLR_DARKGRAY);
 		tab.setForeground(CLR_WHITE);
-		tab.setPreferredSize(new Dimension(150, 30));
-		tab.setMinimumSize(new Dimension(150, 30));
+		tab.setMinimumSize(new Dimension(0, 30));
+		tab.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
+		tab.setPreferredSize(new Dimension(0, 30));
 
 		JLabel tabTitle = new JLabel(title);
 		tabTitle.setAlignmentY(Component.CENTER_ALIGNMENT);
 		tabTitle.setFont(new Font("Cantarell", Font.PLAIN, 24));
 		tabTitle.setForeground(CLR_WHITE);
-		tab.add(tabTitle);
-
 		JButton closeTabButton = new JButton("\u00D7");
 		closeTabButton.setAlignmentY(Component.CENTER_ALIGNMENT);
 		closeTabButton.setToolTipText("Close Tab");
@@ -265,9 +277,6 @@ public class Main {
 		closeTabButton.setBackground(CLR_DARKGRAY);
 		closeTabButton.setForeground(CLR_WHITE);
 		closeTabButton.setFont(new Font("Cantarell", Font.PLAIN, 24));
-		tab.add(closeTabButton);
-
-		tab.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
 
 		closeTabButton.addActionListener(e -> {
 			tabList.remove(tab);
@@ -277,7 +286,17 @@ public class Main {
 		});
 
 		tab.add(tabTitle);
+		tab.add(Box.createHorizontalStrut(5));
 		tab.add(closeTabButton);
+
+		FontMetrics fm = tabTitle.getFontMetrics(tabTitle.getFont());
+		int text_width = fm.stringWidth(title);
+		int button_width = 35;
+		int padding = 20;
+		int total_width = text_width + button_width + padding;
+
+		tab.setPreferredSize(new Dimension(total_width, 30));
+		tab.setMaximumSize(new Dimension(total_width, 30));
 
 		return tab;
 	}
