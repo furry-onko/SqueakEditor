@@ -1,43 +1,53 @@
 import java.awt.*;
 import java.awt.event.*;
+import java.util.ArrayList;
 import javax.swing.*;
 
-public class Main {
-	static String opened_file;
+@SuppressWarnings("ConvertToStringSwitch")
 
+public class Main {
 	static final Color CLR_BLACK = new Color(0x00, 0x00, 0x00);
 	static final Color CLR_LIGHTGRAY = new Color(0xF0, 0xF0, 0xF0);
 	static final Color CLR_DARKGRAY = new Color(0x50, 0x50, 0x50);
+	static final Color CLR_WHITE = new Color(0xFF, 0xFF, 0xFF);
 
 	static String mode = "VISUAL";
 
 	static JFrame window;
 
+	static JButton newTabButton;
+
+	static JPanel topBarContainer;
+	static JPanel tabPanel;
+
+	static ArrayList<JPanel> tabList = new ArrayList<>();
+	static int selected_tab;
+
 	public static void main(String[] argv) {
 		window = new JFrame("Squeak Editor v1.0");
 		window.setLayout(new BorderLayout());
-		window.setBackground(CLR_BLACK);
-		window.setForeground(CLR_DARKGRAY);
 		window.setSize(1280, 720);
 		window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-		window.requestFocusInWindow();
 
 		drawTopBar();
+		window.requestFocusInWindow();
+		drawTabsBar();
 
 		window.repaint();
 		window.setVisible(true);
 	}
 
 	static void drawTopBar() {
-		JPanel topBarContainer = new JPanel(new BorderLayout());
-		topBarContainer.setBackground(CLR_BLACK);
+		topBarContainer = new JPanel();
+		topBarContainer.setLayout(new BoxLayout(topBarContainer, BoxLayout.Y_AXIS));
+		topBarContainer.setBackground(CLR_DARKGRAY);
 
 		JMenuBar topBar = new JMenuBar();
 		topBar.setForeground(CLR_LIGHTGRAY);
 		topBar.setBackground(CLR_DARKGRAY);
 		topBar.setBorder(null);
 
-		topBar.add(drawTopBarOption("File", new String[] {"New", "Open", "Save", "Save As"}));
+		topBar.add(drawTopBarOption("File", new String[] {"New", "Open", "Save", "Save As", "Close All Tabs"}));
 		topBar.add(Box.createHorizontalStrut(10));
 
 		topBar.add(drawTopBarOption("Edit", new String[] {"Cut", "Copy", "Paste", "Undo", "Redo"}));
@@ -51,39 +61,48 @@ public class Main {
 
 		JLabel modeDisplay = new JLabel("<html><nobr><font color='#FFFFFF'>Current mode: </font><font color='#FBBB16'>VISUAL</font></nobr></html>");
 		
-		window.addKeyListener(new KeyAdapter() {
+		JRootPane root = window.getRootPane();
+		root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).
+			put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "toggleMode");
+		
+		root.getActionMap().
+			put("toggleMode", new AbstractAction() {
 			@Override
-			public void keyPressed(KeyEvent e) {
-				int code = e.getKeyCode();
-
-				if (code == 27) {
-					if (mode.equals("VISUAL"))
-						mode = "INSERT";
-					else if (mode.equals("INSERT"))
-						mode = "REPLACE";
-					else
-						mode = "VISUAL";
-				}
+			public void actionPerformed(ActionEvent e) {
+				if (mode.equals("VISUAL"))
+					mode = "INSERT";
+				else if (mode.equals("INSERT"))
+					mode = "REPLACE";
+				else
+					mode = "VISUAL";
 
 				updateMode(modeDisplay);
 			}
 		});
 
-		topBar.add(modeDisplay, BorderLayout.CENTER);
-		topBarContainer.add(topBar, BorderLayout.CENTER);
+		topBar.add(modeDisplay);
+		topBarContainer.add(topBar);
 		window.add(topBarContainer, BorderLayout.NORTH);
 
 	}
 
 	static void updateMode(JLabel modeDisplay) {
 		switch (mode) {
-			case "VISUAL" -> modeDisplay.setText("<html><nobr><font color='#FFFFFF'>Current mode: </font><font color='#FBBB16'>VISUAL</font></nobr></html>");
+			case "VISUAL":
+				modeDisplay.setText("<html><nobr><font color='#FFFFFF'>Current mode: </font><font color='#FBBB16'>VISUAL</font></nobr></html>");
+				break;
 
-			case "INSERT" -> modeDisplay.setText("<html><nobr><font color='#FFFFFF'>Current mode: </font><font color='#7FF770'>INSERT</font></nobr></html>");
+			case "INSERT":
+				modeDisplay.setText("<html><nobr><font color='#FFFFFF'>Current mode: </font><font color='#7FF770'>INSERT</font></nobr></html>");
+				break;
 
-			case "REPLACE" -> modeDisplay.setText("<html><nobr><font color='#FFFFFF'>Current mode: </font><font color='#A4B8FC'>REPLACE</font></nobr></html>");
+			case "REPLACE":
+				modeDisplay.setText("<html><nobr><font color='#FFFFFF'>Current mode: </font><font color='#A4B8FC'>REPLACE</font></nobr></html>");
+				break;
 
-			default -> modeDisplay.setText("<html><nobr><font color='#FFFFFF'>Current mode: </font><font color='#FF0000'>UNKNOWN</font></nobr></html>");
+			default:
+				modeDisplay.setText("<html><nobr><font color='#FFFFFF'>Current mode: </font><font color='#FF0000'>UNKNOWN</font></nobr></html>");
+				break;
 		}
 	}
 
@@ -102,7 +121,31 @@ public class Main {
 			item.setFont(new Font("Cantarell", Font.PLAIN, 20));
 
 			item.addActionListener(e -> {
-				if (element.equals("About")) {
+				if (element.equals("New")) {
+					JPanel tab = addTab("Untitled " + (tabList.size() +1));
+					tabList.add(tab);
+
+					tabPanel.add(tab, tabPanel.getComponentCount() -1);
+					tabPanel.revalidate();
+					tabPanel.repaint();
+
+					SwingUtilities.invokeLater(() -> {
+						JScrollBar hBar = ((JScrollPane) tabPanel.getParent().getParent()).getHorizontalScrollBar();
+						hBar.setValue(hBar.getMaximum());
+					});
+				}
+
+				else if (element.equals("Close All Tabs")) {
+					for (JPanel tab : tabList) {
+						tabPanel.remove(tab);
+					}
+					tabList = new ArrayList<>();
+
+					tabPanel.revalidate();
+					tabPanel.repaint();
+				}
+				
+				else if (element.equals("About")) {
 					String[][] about_texts = {
 						{"Version: 1.0", "By: Onko Aikuu (@furry_onko)", "©2025 Onko's codeshop"},
 						{"Telegram/Instagram DM/Messenger: @furry_onko", "Mail: cute.neko.boy.uwu@gmail.com", "GitHub: https://github.com/furry-onko"}
@@ -150,5 +193,92 @@ public class Main {
 			fileOption.add(item);
 		}
 		return fileOption;
+	}
+
+	static void drawTabsBar() {
+		tabPanel = new JPanel();
+		tabPanel.setLayout(new BoxLayout(tabPanel, BoxLayout.X_AXIS));
+		tabPanel.setBackground(CLR_DARKGRAY);
+
+		newTabButton = createNewTabButton();
+		tabPanel.add(newTabButton);
+
+		JScrollPane scrollPane = new JScrollPane (tabPanel,
+			JScrollPane.VERTICAL_SCROLLBAR_NEVER,
+			JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
+		);
+
+		scrollPane.setBorder(null);
+		scrollPane.getHorizontalScrollBar().setUnitIncrement(20);
+		scrollPane.getHorizontalScrollBar().setPreferredSize(new Dimension(0, 0));
+		scrollPane.getHorizontalScrollBar().setOpaque(false);
+		scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+
+		topBarContainer.add(scrollPane);
+	}
+
+	static JButton createNewTabButton() {
+		newTabButton = new JButton("+");
+		newTabButton.setToolTipText("New Tab");
+		newTabButton.setBorder(null);
+		newTabButton.setBackground(CLR_DARKGRAY);
+		newTabButton.setForeground(CLR_LIGHTGRAY);
+		newTabButton.setFont(new Font("Cantarell", Font.PLAIN, 24));
+
+		newTabButton.addActionListener(e -> {
+			JPanel tab = addTab("Untitled " + (tabList.size() +1));
+			tabList.add(tab);
+
+			tabPanel.add(tab, tabPanel.getComponentCount() -1);
+			tabPanel.revalidate();
+			tabPanel.repaint();
+
+			SwingUtilities.invokeLater(() -> {
+				JScrollBar hBar = ((JScrollPane) tabPanel.getParent().getParent()).getHorizontalScrollBar();
+				hBar.setValue(hBar.getMaximum());
+			});
+		});
+
+		return newTabButton;
+	}
+
+	static JPanel addTab(String title) {
+		JPanel tab = new JPanel();
+		tab.setLayout(new BoxLayout(tab, BoxLayout.X_AXIS));
+		tab.setAlignmentY(Component.CENTER_ALIGNMENT);
+
+		tab.setBackground(CLR_DARKGRAY);
+		tab.setForeground(CLR_WHITE);
+		tab.setPreferredSize(new Dimension(150, 30));
+		tab.setMinimumSize(new Dimension(150, 30));
+
+		JLabel tabTitle = new JLabel(title);
+		tabTitle.setAlignmentY(Component.CENTER_ALIGNMENT);
+		tabTitle.setFont(new Font("Cantarell", Font.PLAIN, 24));
+		tabTitle.setForeground(CLR_WHITE);
+		tab.add(tabTitle);
+
+		JButton closeTabButton = new JButton("\u00D7");
+		closeTabButton.setAlignmentY(Component.CENTER_ALIGNMENT);
+		closeTabButton.setToolTipText("Close Tab");
+		closeTabButton.setBorder(null);
+		closeTabButton.setBackground(CLR_DARKGRAY);
+		closeTabButton.setForeground(CLR_WHITE);
+		closeTabButton.setFont(new Font("Cantarell", Font.PLAIN, 24));
+		tab.add(closeTabButton);
+
+		tab.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
+
+		closeTabButton.addActionListener(e -> {
+			tabList.remove(tab);
+			tabPanel.remove(tab);
+			tabPanel.revalidate();
+			tabPanel.repaint();
+		});
+
+		tab.add(tabTitle);
+		tab.add(closeTabButton);
+
+		return tab;
 	}
 }
